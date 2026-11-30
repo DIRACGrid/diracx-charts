@@ -1,6 +1,9 @@
 [workspace]
 channels = ["conda-forge"]
 platforms = ["linux-64","osx-arm64"]
+# the shared Renovate preset enables lock file maintenance, which skips
+# minimumReleaseAge: enforce the release-age cooldown at solve time
+exclude-newer = "7d"
 
 [dependencies]
 python = ">=3.11.3,<3.12"
@@ -15,7 +18,7 @@ kubernetes-helm = "*"
 [feature.diagram.pypi-dependencies]
 pyyaml = "*"
 [feature.diagram.tasks.generate-diagram]
-cmd = "helm template diracx ./diracx --set diracx.hostname=diracx.io --set cert-manager.enabled=false --set opensearch.enabled=false --set initSecrets.enabled=False --set rabbitmq.enabled=false --set mysql.enabled=false --set dex.enabled=false --set seaweedfs.enabled=false --set cert-manager-issuer.enabled=false --set initSql.enabled=False --set initOs.enabled=false | python scripts/generate_mermaid_diagram.py -o docs/admin/explanations/architecture_diagram.md"
+cmd = "helm template diracx ./diracx --set diracx.hostname=diracx.io --set gateway.enabled=true --set gateway.className=cloud-provider-kind --set cert-manager.enabled=false --set opensearch.enabled=false --set initSecrets.enabled=False --set rabbitmq.enabled=false --set mysql.enabled=false --set dex.enabled=false --set seaweedfs.enabled=false --set cert-manager-issuer.enabled=false --set initSql.enabled=False --set initOs.enabled=false | python scripts/generate_mermaid_diagram.py -o docs/admin/explanations/architecture_diagram.md"
 description = "Generate the architecture diagram as a Mermaid flowchart"
 
 

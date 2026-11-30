@@ -23,6 +23,8 @@ KIND_SHAPES = {
     "CronJob": ("([", "])"),
     "Service": ("((", "))"),
     "Ingress": ("{{", "}}"),
+    "Gateway": ("{{", "}}"),
+    "HTTPRoute": ("[[", "]]"),
     "Job": ("([", "])"),
     "ConfigMap": ("[(", ")]"),
     "Secret": (">", "]"),
@@ -36,6 +38,8 @@ KIND_PREFIXES = {
     "CronJob": "cronjob",
     "Service": "svc",
     "Ingress": "ing",
+    "Gateway": "gateway",
+    "HTTPRoute": "httproute",
     "Job": "job",
     "ConfigMap": "cm",
     "Secret": "secret",
@@ -102,17 +106,15 @@ class Resource:
         return self.hook is not None
 
 
-def extract_chart_metadata(resources: list[dict]) -> tuple[str, str]:
-    """Extract chart name and version from resource labels."""
+def extract_chart_name(resources: list[dict]) -> str:
+    """Extract the chart name (not the version, so bumps keep the diagram stable)."""
     for r in resources:
         labels = r.get("metadata", {}).get("labels", {}) or {}
         chart_label = labels.get("helm.sh/chart", "")
         if chart_label:
-            # e.g. "diracx-1.0.18" -> ("diracx", "1.0.18")
-            parts = chart_label.rsplit("-", 1)
-            if len(parts) == 2:
-                return parts[0], parts[1]
-    return "diracx", "unknown"
+            # e.g. "diracx-1.0.18" or "diracx-1.2.0-rc1" -> "diracx"
+            return re.sub(r"-v?\d+\.\d+\.\d+.*$", "", chart_label)
+    return "diracx"
 
 
 def extract_relationships(
@@ -179,6 +181,42 @@ def extract_relationships(
                         )
                     )
 
+    # Gateway -> HTTPRoute (via parentRefs) and Gateway -> TLS Secret
+    for gateway_name, gateway_res in by_kind.get("Gateway", {}).items():
+        for listener in gateway_res.raw.get("spec", {}).get("listeners", []):
+            for cert_ref in (listener.get("tls", {}) or {}).get(
+                "certificateRefs", []
+            ):
+                if cert_ref.get("kind", "Secret") != "Secret":
+                    continue
+                secret_key = node_key("Secret", cert_ref.get("name", ""))
+                # Certificate Secrets are normally created by cert-manager or
+                # supplied by the site, so they may not appear in Helm output.
+                nodes.setdefault(secret_key, "Secret")
+                edges.append((gateway_res.key, secret_key, "uses TLS Secret"))
+
+    for route_name, route_res in by_kind.get("HTTPRoute", {}).items():
+        for parent in route_res.raw.get("spec", {}).get("parentRefs", []):
+            if parent.get("kind", "Gateway") != "Gateway":
+                continue
+            target = find_target(parent.get("name", ""), ["Gateway"])
+            if target:
+                edges.append((target, route_res.key, "accepts route"))
+
+        for rule in route_res.raw.get("spec", {}).get("rules", []):
+            paths = [
+                match.get("path", {}).get("value", "/")
+                for match in rule.get("matches", [])
+                if match.get("path", {}).get("type", "PathPrefix") == "PathPrefix"
+            ]
+            path_label = ", ".join(dict.fromkeys(paths)) or "routes to"
+            for backend in rule.get("backendRefs", []):
+                if backend.get("kind", "Service") != "Service":
+                    continue
+                target = find_target(backend.get("name", ""), ["Service"])
+                if target:
+                    edges.append((route_res.key, target, path_label))
+
     # Workloads -> ConfigMap/Secret/ServiceAccount (via volumes, envFrom)
     for kind in ("Deployment", "StatefulSet", "Job", "CronJob"):
         for res_name, res in by_kind.get(kind, {}).items():
@@ -243,7 +281,6 @@ def generate_mermaid(
     nodes: dict[str, str],
     edges: list[tuple[str, str, str]],
     chart_name: str,
-    chart_version: str,
     release_name: str,
 ) -> str:
     """Generate Mermaid flowchart with subgraphs and styling."""
@@ -274,7 +311,7 @@ def generate_mermaid(
     lines.append(f"{indent}subgraph k8s_instance [\"K8s Instance: {release_name}\"]")
     lines.append(
         f"{indent}{indent}subgraph helm_chart"
-        f" [\"Helm Chart: {chart_name} {chart_version}\"]"
+        f" [\"Helm Chart: {chart_name}\"]"
     )
     lines.append(
         f"{indent}{indent}{indent}subgraph k8s_app [\"K8s Application: {release_name}\"]"
@@ -283,6 +320,8 @@ def generate_mermaid(
     # Emit app resources grouped by kind
     kinds_order = [
         "Ingress",
+        "Gateway",
+        "HTTPRoute",
         "Service",
         "Deployment",
         "StatefulSet",
@@ -299,6 +338,16 @@ def generate_mermaid(
             continue
         for r in kind_res:
             lines.append(f"{indent}{indent}{indent}{indent}{node_decl(r.kind, r.name)}")
+
+    # A Gateway may refer to a certificate Secret provided by an administrator
+    # or created by cert-manager; it need not be a rendered Helm resource.
+    rendered_keys = {r.key for r in app_resources}
+    for key, kind in sorted(nodes.items()):
+        if kind == "Secret" and key not in rendered_keys:
+            name = key.split("/", 1)[1]
+            lines.append(
+                f"{indent}{indent}{indent}{indent}{node_decl(kind, name)}"
+            )
 
     lines.append(f"{indent}{indent}{indent}end")
 
@@ -337,6 +386,8 @@ def generate_mermaid(
     # Style classes per kind - blue tones that work on both light and dark backgrounds
     kind_colors = {
         "Ingress": ("#4a90d9", "#ffffff"),
+        "Gateway": ("#4a90d9", "#ffffff"),
+        "HTTPRoute": ("#38bdf8", "#102a43"),
         "Service": ("#5ba3e6", "#ffffff"),
         "Deployment": ("#3b7dd8", "#ffffff"),
         "StatefulSet": ("#3b7dd8", "#ffffff"),
@@ -399,13 +450,11 @@ def main():
         print("Error: no Kubernetes resources found in input", file=sys.stderr)
         sys.exit(1)
 
-    chart_name, chart_version = extract_chart_metadata(raw_resources)
+    chart_name = extract_chart_name(raw_resources)
     resources = [Resource(r) for r in raw_resources]
 
     edges, nodes = extract_relationships(resources)
-    diagram = generate_mermaid(
-        resources, nodes, edges, chart_name, chart_version, args.release_name
-    )
+    diagram = generate_mermaid(resources, nodes, edges, chart_name, args.release_name)
 
     if args.output:
         with open(args.output, "w") as f:

@@ -8,8 +8,18 @@ on:
     branches:
       - master
 
+# A new push to the same PR cancels the previous run. Runs on master are never
+# cancelled: they may be in the middle of a chart release.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
 jobs:
   detect-chart-changes:
+    name: detect-chart-changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -17,15 +27,18 @@ jobs:
       charts-changed: ${{ steps.check.outputs.charts-changed }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Check for chart changes
         id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_BRANCH: ${{ github.base_ref }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            BASE_BRANCH="${{ github.base_ref }}"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch origin "$BASE_BRANCH"
             CHANGED_FILES=$(git diff --name-only "origin/$BASE_BRANCH"...HEAD)
           else
@@ -47,6 +60,7 @@ jobs:
           echo "charts-changed=$CHART_CHANGED" >> "$GITHUB_OUTPUT"
 
   check-version-bump:
+    name: check-version-bump
     needs: detect-chart-changes
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -55,24 +69,26 @@ jobs:
     steps:
       - name: Checkout
         if: needs.detect-chart-changes.outputs.charts-changed == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Check for version bumps
         if: needs.detect-chart-changes.outputs.charts-changed == 'true'
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
         run: |
           set -e
 
           # Get the base branch
-          BASE_BRANCH="${{ github.base_ref }}"
           echo "Base branch: $BASE_BRANCH"
 
           # Fetch the base branch
           git fetch origin "$BASE_BRANCH"
 
           # Find all top-level Chart.yaml files (exclude subcharts in charts/ subdirectories)
-          # The chart-releaser only releases top-level charts, so we only check those
+          # Only top-level charts are released, so we only check those
           CHART_FILES=$(find . -name "Chart.yaml" -not -path "*/charts/*" -type f | grep -v "/\.")
 
           echo "Checking Chart.yaml files for version bumps..."
@@ -119,28 +135,45 @@ jobs:
             echo "All Chart.yaml files have been properly versioned"
           fi
 
+  # Publishes the chart to ghcr.io as an OCI package:
+  #   oci://ghcr.io/diracgrid/diracx-charts/diracx
+  # No tag, GitHub release or branch is involved: a workflow may create none of them.
   release:
+    name: release
     needs: detect-chart-changes
     if: github.event_name == 'push' && needs.detect-chart-changes.outputs.charts-changed == 'true'
-    # depending on default permission settings for your org (contents being read-only or read-write for workloads), you will have to add permissions
-    # see: https://docs.github.com/en/actions/security-guides/automatic-token-authentication#modifying-the-permissions-for-the-github_token
-    permissions:
-      contents: write
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write  # push the chart to ghcr.io
+      id-token: write  # sign the provenance attestation
+      attestations: write  # store the provenance attestation
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Configure Git
-        run: |
-          git config user.name "$GITHUB_ACTOR"
-          git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
-
-      - name: Run chart-releaser
-        uses: helm/chart-releaser-action@v1.8.0
-        with:
-          charts_dir: .
+      - name: Publish the chart
+        id: publish
         env:
-          CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+          REGISTRY: ghcr.io/diracgrid/diracx-charts
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/publish_chart_oci.sh diracx
+
+      - name: Login to GitHub container registry
+        if: steps.publish.outputs.published == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Attest the chart
+        if: steps.publish.outputs.published == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.publish.outputs.name }}
+          subject-digest: ${{ steps.publish.outputs.digest }}
+          push-to-registry: true

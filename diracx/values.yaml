@@ -15,7 +15,9 @@ global:
   # -- timeout for job deadlines
   activeDeadlineSeconds: 900
   images:
-    tag: v0.7.0
+    # -- Tag of the DiracX images
+    # @default -- the chart `appVersion`
+    tag: ""
 
     # Registries, can be overridden to use private cache/mirror registries
     # note that images in dependent charts (e.g. mysql) are not affected by these settings
@@ -45,7 +47,10 @@ global:
       registryType: dockerhub
 
     web:
-      tag: v0.1.0-a11
+      # renovate: datasource=docker depName=ghcr.io/diracgrid/diracx-web/static versioning=pep440
+      # -- Tag of the diracx-web image
+      # @default -- the release pinned by this chart version
+      tag: v0.1.0-a12
       repository: diracgrid/diracx-web/static
 
 # Number of diracx pods
@@ -190,6 +195,15 @@ developer:
   localCSPath: /local_cs_store
   # -- The IP that the demo is running at
   ipAlias: null
+  # Database servers which are only used by the diracx unit tests (pytest --demo-dir).
+  # DiracX itself never connects to them.
+  testDatabases:
+    mariadb:
+      # -- Deploy an empty MariaDB server, using the root password of the MySQL of this chart (requires developer.enabled and mysql.enabled)
+      enabled: false
+      image:
+        repository: mariadb
+        tag: "11.4"
 
 diracx:
   # -- Required: The hostname where the webapp/API is running
@@ -306,8 +320,20 @@ diracx:
 ingress:
   enabled: true
   className: "nginx"
-  tlsSecretName: myingress-cert
+  tlsSecretName: diracx-tls
   annotations: {}
+
+gateway:
+  # -- Use Gateway API instead of Ingress. Production defaults to Ingress; the demo always enables Gateway API.
+  enabled: false
+  # -- Required when Gateway is enabled: name of the GatewayClass provided by the installed controller
+  className: ""
+  # -- Incoming HTTPS port
+  port: 443
+  # -- Optional addresses requested for the Gateway
+  addresses: []
+  # -- Secret containing the HTTPS certificate and private key
+  tlsSecretName: diracx-tls
 
 diracxWeb:
   service:

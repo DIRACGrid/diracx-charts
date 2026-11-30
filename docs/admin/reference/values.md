@@ -37,6 +37,9 @@
 | developer.nodeWorkspacesDirectories | list | `[]` | List of node workspace directories to manage in the diracx-web container (node_modules) |
 | developer.offline | bool | `false` | Make it possible to launch the demo without having an internet connection |
 | developer.sourcePath | string | `"/diracx_source"` | Path from which to mount source of DIRACX |
+| developer.testDatabases.mariadb.enabled | bool | `false` | Deploy an empty MariaDB server, using the root password of the MySQL of this chart (requires developer.enabled and mysql.enabled) |
+| developer.testDatabases.mariadb.image.repository | string | `"mariadb"` |  |
+| developer.testDatabases.mariadb.image.tag | string | `"11.4"` |  |
 | developer.urls | object | `{}` | URLs which can be used to access various components of the demo (diracx, seaweedfs, dex, etc). They are used by the diracx tests |
 | dex."https.enabled" | bool | `false` |  |
 | dex.config.enablePasswordDB | bool | `true` |  |
@@ -92,6 +95,11 @@
 | elasticsearch.volumeClaimTemplate.resources.requests.storage | string | `"100M"` |  |
 | elasticsearch.volumeClaimTemplate.storageClassName | string | `"standard"` |  |
 | fullnameOverride | string | `""` |  |
+| gateway.addresses | list | `[]` | Optional addresses requested for the Gateway |
+| gateway.className | string | `""` | Required when Gateway is enabled: name of the GatewayClass provided by the installed controller |
+| gateway.enabled | bool | `false` | Use Gateway API instead of Ingress. Production defaults to Ingress; the demo always enables Gateway API. |
+| gateway.port | int | `443` | Incoming HTTPS port |
+| gateway.tlsSecretName | string | `"diracx-tls"` | Secret containing the HTTPS certificate and private key |
 | global.activeDeadlineSeconds | int | `900` | timeout for job deadlines |
 | global.batchJobTTL | int | `600` | How long should batch jobs be retained after completing? |
 | global.imagePullPolicy | string | `"Always"` |  |
@@ -107,10 +115,10 @@
 | global.images.redisTasks.tag | string | `"7.4.2-alpine"` |  |
 | global.images.secret_generation.repository | string | `"diracgrid/diracx/secret-generation"` |  |
 | global.images.services.repository | string | `"diracgrid/diracx/services"` |  |
-| global.images.tag | string | `"v0.7.0"` |  |
+| global.images.tag | string | the chart `appVersion` | Tag of the DiracX images |
 | global.images.tasks.repository | string | `"diracgrid/diracx/tasks"` |  |
 | global.images.web.repository | string | `"diracgrid/diracx-web/static"` |  |
-| global.images.web.tag | string | `"v0.1.0-a11"` |  |
+| global.images.web.tag | string | the release pinned by this chart version | Tag of the diracx-web image |
 | global.storageClassName | string | `"standard"` |  |
 | grafana.datasources."datasources.yaml".apiVersion | int | `1` |  |
 | grafana.datasources."datasources.yaml".datasources[0].name | string | `"Jaeger"` |  |
@@ -153,7 +161,7 @@
 | ingress.annotations | object | `{}` |  |
 | ingress.className | string | `"nginx"` |  |
 | ingress.enabled | bool | `true` |  |
-| ingress.tlsSecretName | string | `"myingress-cert"` |  |
+| ingress.tlsSecretName | string | `"diracx-tls"` |  |
 | initKeyStore.enabled | bool | `true` |  |
 | initOs.enabled | bool | `true` |  |
 | initSecrets.enabled | bool | `true` |  |

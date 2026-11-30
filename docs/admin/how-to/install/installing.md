@@ -269,6 +269,7 @@ In all the example below, we assume your Helm release is called `<release-name>`
 === "Traefik"
 
     For a installation with Traefik (like k3s) with a Let's Encrypt certificate.
+    For the Gateway API alternative, see [Using Gateway API instead of Ingress](#using-gateway-api-instead-of-ingress).
 
     ```yaml
     ingress:
@@ -276,7 +277,7 @@ In all the example below, we assume your Helm release is called `<release-name>`
         annotations:
             cert-manager.io/issuer: <release-name>-issuer
         className: traefik
-        tlsSecretName: <release-name>-ingress-cert
+        tlsSecretName: <release-name>-tls
 
     acme:
         enabled: true
@@ -296,7 +297,7 @@ In all the example below, we assume your Helm release is called `<release-name>`
         annotations:
             cert-manager.io/issuer: <release-name>-issuer
             className: nginx
-            tlsSecretName: <release-name>-ingress-cert
+            tlsSecretName: <release-name>-tls
 
     acme:
         enabled: true
@@ -315,45 +316,63 @@ In all the example below, we assume your Helm release is called `<release-name>`
     loadBalancerIP: "my.preferred.ip"
     ```
 
+## Using Gateway API instead of Ingress
+
+Production installations use Ingress by default. To use Gateway API instead,
+set `gateway.enabled: true`. This replaces the application Ingress with a
+Gateway and an HTTPRoute.
+
+Before enabling this option, the site administrator must prepare Gateway API
+resource definitions and a compatible controller in the cluster.
+
+The GatewayClass name, HTTPS port and controller setup depend on the controller
+and the site's configuration.
+
+For example, to use Traefik, enable its Gateway API support and add the
+following to the installation's Helm values file:
+
+```yaml
+gateway:
+    enabled: true
+    className: traefik
+    port: 8443
+    tlsSecretName: diracx-tls
+```
+
+Set `gateway.className` to the name of a GatewayClass provided by the
+controller. Set `gateway.tlsSecretName` to the name of a Secret in the same
+namespace as the Gateway, containing the certificate and private key for the
+DiracX hostname. For Traefik, `gateway.port` must match the controller's configured HTTPS entry point.
+Traefik's Helm chart defaults to port `8443`; use the configured port if your
+site differs.
+
+This chart creates its own Gateway for the installation; it does not attach to an existing
+shared Gateway. Ingress annotations are not translated to Gateway configuration.
+When switching an existing installation, check for old routing objects created
+independently of the Helm release, as those may still direct traffic.
+
+To switch back, set `gateway.enabled: false` and restore the desired `ingress:` settings.
+
 ## Deploy diracx on your cluster
 
-First of all, you need to clone the [diracx-chart](https://github.com/DIRACGrid/diracx-charts) repository.
+The chart is published on `ghcr.io`, the registry that also holds the DiracX container images. Nothing needs to be cloned or added with `helm repo add`.
 
+Each chart version ships one DiracX version, its `appVersion`. The available versions are listed on the [package page](https://github.com/DIRACGrid/diracx-charts/pkgs/container/diracx-charts%2Fdiracx). To see what a version contains:
 
-=== "SSH"
-
-    ```bash
-    git clone git@github.com:DIRACGrid/diracx-charts.git
-    ```
-
-=== "GitHub CLI"
-
-    ```bash
-    gh repo fork DIRACGrid/diracx-charts # (1)!
-    ```
-
-    1. The GitHub CLI can be installed as a [`pixi global` tool](https://pixi.sh/dev/global_tools/introduction/) using:
-
-        ```bash
-        pixi global install gh
-        ```
-
-=== "HTTPS"
-
-    ```bash
-    git clone https://github.com/DIRACGrid/diracx-charts.git
-    ```
-
-
-!!! question "Why do I need to clone the repository?"
-
-    In the near future, there will be a proper URL for a helm repo, and you will not need to clone the git repository anymore.
+``` bash
+helm show chart oci://ghcr.io/diracgrid/diracx-charts/diracx --version <chart-version>
+helm show values oci://ghcr.io/diracgrid/diracx-charts/diracx --version <chart-version>
+```
 
 You can now deploy `diracx`
 
 ``` bash
-helm install --timeout 3600s <release-name> ./diracx-charts/diracx/ -f my_values.yaml
+helm install --timeout 3600s <release-name> oci://ghcr.io/diracgrid/diracx-charts/diracx --version <chart-version> -f my_values.yaml
 ```
+
+!!! note "The former chart repository"
+
+    Until version 1.1.20 the chart was published on `https://charts.diracgrid.org/`. That address no longer receives new versions.
 
 !!! question "What is this release name anyway ?"
 
