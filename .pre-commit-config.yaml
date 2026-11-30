@@ -42,7 +42,7 @@ repos:
       exclude: '\.tpl$'
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: v1.32.0
+    rev: v1.33.1
     hooks:
       - id: zizmor
         args: ["--no-online-audits"]
