@@ -75,6 +75,7 @@
 | diracx.settings.DIRACX_LOG_FORMAT | string | `"text"` | Format of the logs: json (one JSON object per line, for log collectors) or text |
 | diracx.settings.DIRACX_SANDBOX_STORE_BUCKET_NAME | string | `"sandboxes-store"` | Name of the bucket for the sandbox |
 | diracx.settings.DIRACX_SERVICE_AUTH_TOKEN_KEYSTORE | string | `"file:///keystore/jwks.json"` | path storing the token key |
+| diracx.settings.DIRACX_SERVICE_TRANSFORMATIONS_ENABLED | string | `"false"` | Enable the DiracX transformations service (needs the TransformationDB, see the installation guide) |
 | diracx.sqlDbs.dbs | string | `nil` | Which DiracX MySQL DBs are used? |
 | diracx.sqlDbs.default | string | `nil` | NOTE: please avoid usage of special characters like =!$ in passwords          as it may influence incorrect parsing in Python code DB credentials |
 | diracx.tasks | string | `nil` | Task worker configuration |
