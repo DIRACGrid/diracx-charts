@@ -153,6 +153,8 @@ The file generated looks like the following
                 PilotAgentsDB: null
                 SandboxMetadataDB: null
                 TaskQueueDB: null
+                TransformationDB:
+                    internalName: DiracXTransformationDB
             default:
                 host: FILL ME:FILL ME
                 password: DiracPassword
@@ -212,6 +214,35 @@ GRANT SELECT, INSERT, UPDATE, DELETE, INDEX, CREATE TEMPORARY TABLES, LOCK TABLE
             host: otherhost:123
 
     ```
+
+## Create the DiracXTransformationDB
+
+`DiracX` has its own transformation system, which needs one more database. The chart keeps the transformations service off by default (`DIRACX_SERVICE_TRANSFORMATIONS_ENABLED: "false"`), so you only need this database if you want to use it.
+
+To enable it, create the database by hand:
+
+```sql
+CREATE DATABASE IF NOT EXISTS `DiracXTransformationDB`;
+GRANT SELECT, INSERT, UPDATE, DELETE, INDEX, CREATE TEMPORARY TABLES, LOCK TABLES ON DiracXTransformationDB.* TO '<dirac_sql_user>'@'%';
+```
+
+then list it in `sqlDbs` (the generated `values.yaml` already does) and turn the service on:
+
+```yaml
+diracx:
+    settings:
+        DIRACX_SERVICE_TRANSFORMATIONS_ENABLED: "true"
+    sqlDbs:
+        dbs:
+            TransformationDB:
+                internalName: DiracXTransformationDB
+```
+
+If the service is enabled but `TransformationDB` is not listed in `sqlDbs`, `DiracX` refuses to start. If it is listed but the database does not exist, `DiracX` starts, and requests to the transformations service fail until you create the database.
+
+!!! warning "This is not the DIRAC TransformationDB"
+
+    `DIRAC` also has a `TransformationDB`, with a different schema. Keep `internalName: DiracXTransformationDB` in your `values.yaml`, so that `DiracX` never uses the `DIRAC` database. Like for the `DiracXAuthDB`, you can override the connection settings at the DB level.
 
 ## DiracX Config URL
 
