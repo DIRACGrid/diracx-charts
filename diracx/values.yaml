@@ -217,7 +217,7 @@ developer:
       enabled: false
       image:
         repository: mariadb
-        tag: "11.4"
+        tag: "13.1"
 
 diracx:
   # -- Required: The hostname where the webapp/API is running
