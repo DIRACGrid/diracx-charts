@@ -4,7 +4,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ template "initKeyStore.jobname" . }}
+  name: {{ include "diracx.jobname" (dict "root" . "name" "init-keystore") }}
   namespace: {{ .Release.Namespace }}
   annotations:
     "helm.sh/hook": pre-install
@@ -44,5 +44,5 @@ spec:
         emptyDir: {}
       - name: scripts
         configMap:
-          name: {{ template "initKeyStore.fullname" . }}
+          name: {{ .Release.Name }}-init-keystore
 {{- end }}

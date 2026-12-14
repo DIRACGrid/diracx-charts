@@ -16,7 +16,7 @@ spec:
   replicas: {{ $worker.replicaCount }}
   selector:
     matchLabels:
-      {{- include "diracxTaskWorker.selectorLabels" (dict "root" $ "size" $size) | nindent 6 }}
+      {{- include "diracx.componentSelectorLabels" (dict "root" $ "component" (printf "task-worker-%s" $size)) | nindent 6 }}
   template:
     metadata:
       annotations:
@@ -27,7 +27,7 @@ spec:
         checksum/init-settings: {{ include (print $.Template.BasePath "/diracx/init-secrets/configmap.yaml") $ | sha256sum }}
         checksum/entrypoint: {{ include (print $.Template.BasePath "/diracx/diracx-container-entrypoint.yaml") $ | sha256sum }}
       labels:
-        {{- include "diracxTaskWorker.selectorLabels" (dict "root" $ "size" $size) | nindent 8 }}
+        {{- include "diracx.componentSelectorLabels" (dict "root" $ "component" (printf "task-worker-%s" $size)) | nindent 8 }}
         app.kubernetes.io/component: task-worker
         app.kubernetes.io/part-of: diracx-tasks
         diracx.io/task-worker-size: {{ $size }}

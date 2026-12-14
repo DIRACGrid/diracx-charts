@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ template "initCs.fullname" . }}
+  name: {{ .Release.Name }}-init-cs
   namespace: {{ .Release.Namespace }}
   annotations:
     "helm.sh/hook": pre-install

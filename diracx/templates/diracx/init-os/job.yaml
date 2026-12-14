@@ -5,7 +5,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ template "initOs.jobname" . }}
+  name: {{ include "diracx.jobname" (dict "root" . "name" "init-os") }}
   namespace: {{ .Release.Namespace }}
   annotations:
     "helm.sh/hook": post-install,pre-upgrade
@@ -55,5 +55,5 @@ spec:
       {{- include "diracx.commonVolumes" $volumes | nindent 6 }}
       - name: scripts
         configMap:
-          name: {{ template "initOs.fullname" . }}
+          name: {{ .Release.Name }}-init-os
 {{- end }}

@@ -4,7 +4,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ template "initCs.jobname" . }}
+  name: {{ include "diracx.jobname" (dict "root" . "name" "init-cs") }}
   namespace: {{ .Release.Namespace }}
   annotations:
     "helm.sh/hook": pre-install
@@ -28,5 +28,5 @@ spec:
       {{- include "diracx.commonVolumes" $volumes | nindent 6 }}
       - name: scripts
         configMap:
-          name: {{ template "initCs.fullname" . }}
+          name: {{ .Release.Name }}-init-cs
 {{- end }}

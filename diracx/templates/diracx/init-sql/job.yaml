@@ -4,7 +4,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ template "initSql.jobname" . }}
+  name: {{ include "diracx.jobname" (dict "root" . "name" "init-sql") }}
   namespace: {{ .Release.Namespace }}
   annotations:
     "helm.sh/hook": post-install,pre-upgrade
@@ -51,5 +51,5 @@ spec:
       {{- include "diracx.commonVolumes" $volumes | nindent 6 }}
       - name: scripts
         configMap:
-          name: {{ template "initSql.fullname" . }}
+          name: {{ .Release.Name }}-init-sql
 {{- end }}

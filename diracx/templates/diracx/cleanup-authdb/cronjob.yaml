@@ -4,7 +4,7 @@
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: {{ template "cleanupAuthDB.fullname" . }}
+  name: {{ .Release.Name }}-cleanup-authdb
   namespace: {{ .Release.Namespace }}
 spec:
   schedule: {{ $.Values.cleanupAuthDB.schedule | quote }}
@@ -45,5 +45,5 @@ spec:
                   path: jwks.json
           - name: scripts
             configMap:
-              name: {{ template "cleanupAuthDB.fullname" . }}
+              name: {{ .Release.Name }}-cleanup-authdb
 {{- end -}}

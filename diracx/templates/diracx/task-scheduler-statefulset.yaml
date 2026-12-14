@@ -12,7 +12,7 @@ spec:
   replicas: 1
   selector:
     matchLabels:
-      {{- include "diracxTaskScheduler.selectorLabels" . | nindent 6 }}
+      {{- include "diracx.componentSelectorLabels" (dict "root" . "component" "task-scheduler") | nindent 6 }}
   template:
     metadata:
       annotations:
@@ -23,7 +23,7 @@ spec:
         checksum/init-settings: {{ include (print $.Template.BasePath "/diracx/init-secrets/configmap.yaml") . | sha256sum }}
         checksum/entrypoint: {{ include (print $.Template.BasePath "/diracx/diracx-container-entrypoint.yaml") . | sha256sum }}
       labels:
-        {{- include "diracxTaskScheduler.selectorLabels" . | nindent 8 }}
+        {{- include "diracx.componentSelectorLabels" (dict "root" . "component" "task-scheduler") | nindent 8 }}
         app.kubernetes.io/component: task-scheduler
         app.kubernetes.io/part-of: diracx-tasks
     spec:

@@ -2,7 +2,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ template "validateConfig.jobname" . }}
+  name: {{ include "diracx.jobname" (dict "root" . "name" "validate-config") }}
   namespace: {{ .Release.Namespace }}
   annotations:
     "helm.sh/hook": post-install,pre-upgrade
@@ -32,4 +32,4 @@ spec:
       {{- include "diracx.commonVolumes" $volumes | nindent 6 }}
       - name: scripts
         configMap:
-          name: {{ template "validateConfig.fullname" . }}
+          name: {{ .Release.Name }}-validate-config
