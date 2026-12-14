@@ -34,39 +34,8 @@ spec:
       serviceAccountName: {{ include "diracx.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
-      volumes:
-        {{- with $.Values.global.extraVolumes }}
-        {{- toYaml . | nindent 8 }}
-        {{- end }}
-        {{- if .Values.developer.enabled }}
-        - name: cs-store-mount
-          persistentVolumeClaim:
-            claimName: pvc-cs-store
-        {{- end }}
-        {{- if and .Values.developer.enabled .Values.developer.mountedPythonModulesToInstall }}
-        - name: diracx-code-mount
-          persistentVolumeClaim:
-            claimName: pvc-diracx-code
-        {{- range $module := .Values.developer.mountedPythonModulesToInstall }}
-        - name: {{ base $module | lower }}-editable-install
-          emptyDir:
-            sizeLimit: 5Mi
-        {{- end }}
-        {{- end }}
-        - name: container-entrypoint
-          configMap:
-            name: diracx-container-entrypoint
-        - name: jwks-mount
-          secret:
-            secretName: diracx-jwks
-            items:
-            - key: jwks.json
-              path: jwks.json
-        {{- if and .Values.developer.enabled .Values.developer.enableCoverage }}
-        - name: coverage-data
-          persistentVolumeClaim:
-            claimName: pvc-coverage
-        {{- end }}
+      {{- $volumes := dict "root" . "csStore" .Values.developer.enabled "jwks" true "coverage" true }}
+      volumes: {{ include "diracx.commonVolumes" $volumes | nindent 8 }}
 
       initContainers:
         - name: wait-for-diracx
@@ -89,7 +58,7 @@ spec:
           args:
             - diracx-tasks
             - scheduler
-          volumeMounts: {{ include "diracx.commonVolumeMounts" (dict "root" . "csStore" .Values.developer.enabled "jwks" true "coverage" true) | nindent 12 }}
+          volumeMounts: {{ include "diracx.commonVolumeMounts" $volumes | nindent 12 }}
           envFrom:
             - secretRef:
                 name: diracx-secrets

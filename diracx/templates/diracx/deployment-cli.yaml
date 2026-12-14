@@ -27,37 +27,8 @@ spec:
       serviceAccountName: {{ include "diracx.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
-      volumes:
-        {{- with $.Values.global.extraVolumes }}
-        {{- toYaml . | nindent 8 }}
-        {{- end }}
-        - name: cs-store-mount
-          persistentVolumeClaim:
-            claimName: pvc-cs-store
-        {{- if .Values.developer.mountedPythonModulesToInstall }}
-        - name: diracx-code-mount
-          persistentVolumeClaim:
-            claimName: pvc-diracx-code
-        {{- range $module := .Values.developer.mountedPythonModulesToInstall }}
-        - name: {{ base $module | lower }}-editable-install
-          emptyDir:
-            sizeLimit: 5Mi
-        {{- end }}
-        {{- end }}
-        - name: container-entrypoint
-          configMap:
-            name: diracx-container-entrypoint
-        - name: ca-mount
-          secret:
-            secretName: root-secret
-            items:
-            - key: tls.crt
-              path: demo-ca.pem
-        {{- if .Values.developer.enableCoverage }}
-        - name: coverage-data
-          persistentVolumeClaim:
-            claimName: pvc-coverage
-        {{- end }}
+      {{- $volumes := dict "root" . "csStore" true "ca" true "coverage" true }}
+      volumes: {{ include "diracx.commonVolumes" $volumes | nindent 8 }}
 
       containers:
         - name: {{ .Chart.Name }}-cli
@@ -69,7 +40,7 @@ spec:
           args:
             - sleep
             - "2592000" # one month
-          volumeMounts: {{ include "diracx.commonVolumeMounts" (dict "root" . "csStore" true "ca" true "coverage" true) | nindent 12 }}
+          volumeMounts: {{ include "diracx.commonVolumeMounts" $volumes | nindent 12 }}
           env:
             - name: DIRACX_URL
               value: {{ .Values.developer.urls.diracx }}

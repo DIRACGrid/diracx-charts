@@ -1,3 +1,4 @@
+{{- $volumes := dict "root" . "csStore" .Values.developer.enabled "coverage" true }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -21,43 +22,14 @@ spec:
           command: ["/bin/bash", "/entrypoint.sh"]
           args: ["/bin/bash", "/scripts/validate-config"]
           volumeMounts:
-            {{ include "diracx.commonVolumeMounts" (dict "root" . "coverage" true) | nindent 12 }}
-            {{- if .Values.developer.enabled }}
-            - name: cs-store-mount
-              mountPath: /cs_store
-            {{- end }}
+            {{ include "diracx.commonVolumeMounts" $volumes | nindent 12 }}
             - name: scripts
               mountPath: /scripts
           envFrom:
             - secretRef:
                 name: diracx-validate-config-secrets
       volumes:
-      {{- with $.Values.global.extraVolumes }}
-      {{- toYaml . | nindent 6 }}
-      {{- end }}
-      {{- if .Values.developer.enabled }}
-      - name: cs-store-mount
-        persistentVolumeClaim:
-          claimName: pvc-cs-store
-      {{- end }}
+      {{- include "diracx.commonVolumes" $volumes | nindent 6 }}
       - name: scripts
         configMap:
           name: {{ template "validateConfig.fullname" . }}
-      {{- if and .Values.developer.enabled .Values.developer.mountedPythonModulesToInstall }}
-      - name: diracx-code-mount
-        persistentVolumeClaim:
-          claimName: pvc-diracx-code
-      {{- range $module := .Values.developer.mountedPythonModulesToInstall }}
-      - name: {{ base $module | lower }}-editable-install
-        emptyDir:
-          sizeLimit: 5Mi
-      {{- end }}
-      {{- end }}
-      - name: container-entrypoint
-        configMap:
-          name: diracx-container-entrypoint
-      {{- if and .Values.developer.enabled .Values.developer.enableCoverage }}
-      - name: coverage-data
-        persistentVolumeClaim:
-          claimName: pvc-coverage
-      {{- end }}

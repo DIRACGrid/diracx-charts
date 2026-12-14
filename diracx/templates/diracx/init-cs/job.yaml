@@ -1,4 +1,5 @@
 {{- if .Values.developer.enabled }}
+{{- $volumes := dict "root" . "csStore" true "coverage" true }}
 
 apiVersion: batch/v1
 kind: Job
@@ -20,35 +21,12 @@ spec:
           command: ["/bin/bash", "/entrypoint.sh"]
           args: ["/bin/bash", "/scripts/init-cs"]
           volumeMounts:
-            {{ include "diracx.commonVolumeMounts" (dict "root" . "csStore" true "coverage" true) | nindent 12 }}
+            {{ include "diracx.commonVolumeMounts" $volumes | nindent 12 }}
             - name: scripts
               mountPath: /scripts
       volumes:
-      {{- with $.Values.global.extraVolumes }}
-      {{- toYaml . | nindent 6 }}
-      {{- end }}
+      {{- include "diracx.commonVolumes" $volumes | nindent 6 }}
       - name: scripts
         configMap:
           name: {{ template "initCs.fullname" . }}
-      - name: cs-store-mount
-        persistentVolumeClaim:
-          claimName: pvc-cs-store
-      {{- if .Values.developer.mountedPythonModulesToInstall }}
-      - name: diracx-code-mount
-        persistentVolumeClaim:
-          claimName: pvc-diracx-code
-      {{- range $module := .Values.developer.mountedPythonModulesToInstall }}
-      - name: {{ base $module | lower }}-editable-install
-        emptyDir:
-          sizeLimit: 5Mi
-      {{- end }}
-      {{- end }}
-      - name: container-entrypoint
-        configMap:
-          name: diracx-container-entrypoint
-      {{- if .Values.developer.enableCoverage }}
-      - name: coverage-data
-        persistentVolumeClaim:
-          claimName: pvc-coverage
-      {{- end }}
 {{- end }}

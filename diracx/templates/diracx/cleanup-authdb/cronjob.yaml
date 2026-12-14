@@ -1,4 +1,5 @@
 {{- if .Values.cleanupAuthDB.enabled -}}
+{{- $volumes := dict "root" . "coverage" true }}
 
 apiVersion: batch/v1
 kind: CronJob
@@ -26,7 +27,7 @@ spec:
                 - secretRef:
                     name: diracx-dynamic-secrets
               volumeMounts:
-                {{ include "diracx.commonVolumeMounts" (dict "root" . "coverage" true) | nindent 16 }}
+                {{ include "diracx.commonVolumeMounts" $volumes | nindent 16 }}
                 - name: keystore
                   mountPath: /keystore/jwks.json
                   subPath: jwks.json
@@ -35,9 +36,7 @@ spec:
               resources:
                 {{- toYaml .Values.cleanupAuthDB.resources | nindent 16 }}
           volumes:
-          {{- with $.Values.global.extraVolumes }}
-          {{- toYaml . | nindent 10 }}
-          {{- end }}
+          {{- include "diracx.commonVolumes" $volumes | nindent 10 }}
           - name: keystore
             secret:
               secretName: diracx-jwks
@@ -47,22 +46,4 @@ spec:
           - name: scripts
             configMap:
               name: {{ template "cleanupAuthDB.fullname" . }}
-          {{- if and .Values.developer.enabled .Values.developer.mountedPythonModulesToInstall }}
-          - name: diracx-code-mount
-            persistentVolumeClaim:
-              claimName: pvc-diracx-code
-          {{- range $module := .Values.developer.mountedPythonModulesToInstall }}
-          - name: {{ base $module | lower }}-editable-install
-            emptyDir:
-              sizeLimit: 5Mi
-          {{- end }}
-          {{- end }}
-          {{- if and .Values.developer.enabled .Values.developer.enableCoverage }}
-          - name: coverage-data
-            persistentVolumeClaim:
-              claimName: pvc-coverage
-          {{- end }}
-          - name: container-entrypoint
-            configMap:
-              name: diracx-container-entrypoint
 {{- end -}}
