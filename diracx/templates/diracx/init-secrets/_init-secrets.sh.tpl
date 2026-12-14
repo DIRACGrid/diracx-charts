@@ -51,12 +51,6 @@ function generate_secret_if_needed(){
 # Generate the token state key (to safely pass information between authorize/device requests)
 generate_secret_if_needed diracx-dynamic-secrets --from-literal=DIRACX_SERVICE_AUTH_STATE_KEY=$(head -c 32 /dev/urandom | base64)
 
-{{- if .Values.rabbitmq.enabled }}
-# Generate the secrets for rabbitmq
-generate_secret_if_needed {{ .Values.rabbitmq.auth.existingPasswordSecret }} --from-literal=rabbitmq-password=$(gen_random 'a-zA-Z0-9' 32)
-generate_secret_if_needed {{ .Values.rabbitmq.auth.existingErlangSecret }} --from-literal=rabbitmq-erlang-cookie=$(gen_random 'a-zA-Z0-9' 32)
-{{- end }}
-
 # If we deploy MySQL ourselves
 {{- if .Values.mysql.enabled }}
 

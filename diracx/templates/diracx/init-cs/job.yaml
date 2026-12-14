@@ -33,7 +33,7 @@ spec:
       - name: cs-store-mount
         persistentVolumeClaim:
           claimName: pvc-cs-store
-      {{- if and .Values.developer.enabled .Values.developer.mountedPythonModulesToInstall }}
+      {{- if .Values.developer.mountedPythonModulesToInstall }}
       - name: diracx-code-mount
         persistentVolumeClaim:
           claimName: pvc-diracx-code
@@ -46,7 +46,7 @@ spec:
       - name: container-entrypoint
         configMap:
           name: diracx-container-entrypoint
-      {{- if and .Values.developer.enabled .Values.developer.enableCoverage }}
+      {{- if .Values.developer.enableCoverage }}
       - name: coverage-data
         persistentVolumeClaim:
           claimName: pvc-coverage

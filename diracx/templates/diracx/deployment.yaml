@@ -139,8 +139,6 @@ spec:
           {{- end }}
           volumeMounts: {{ include "diracx.commonVolumeMounts" (dict "root" . "csStore" .Values.developer.enabled "jwks" true "coverage" true) | nindent 12 }}
           envFrom:
-            # - configMapRef:
-            #     name: diracx-env-config
             - secretRef:
                 name: diracx-secrets
             - secretRef:

@@ -31,11 +31,9 @@ spec:
         {{- with $.Values.global.extraVolumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
-        {{- if .Values.developer.enabled }}
         - name: cs-store-mount
           persistentVolumeClaim:
             claimName: pvc-cs-store
-        {{- end }}
         {{- if .Values.developer.mountedPythonModulesToInstall }}
         - name: diracx-code-mount
           persistentVolumeClaim:

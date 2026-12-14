@@ -180,8 +180,6 @@ The file generated looks like the following
         enabled: false
     opensearch:
         enabled: false
-    rabbitmq:
-        enabled: false
 
     ```
 
