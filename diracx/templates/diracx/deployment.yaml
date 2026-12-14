@@ -68,28 +68,6 @@ spec:
             claimName: pvc-coverage
         {{- end }}
 
-      {{/* Define common volume mounts for reusability */}}
-      {{- $commonVolumeMounts := list }}
-      {{- $commonVolumeMounts = concat $commonVolumeMounts ($.Values.global.extraVolumeMounts | default list) }}
-      {{- if .Values.developer.enabled }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/cs_store" "name" "cs-store-mount" "readOnly" false) }}
-      {{- end }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/keystore" "name" "jwks-mount" "readOnly" false) }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/pre-run-hook.sh" "name" "container-entrypoint" "subPath" "pre-run-hook.sh") }}
-      {{- if and .Values.developer.enabled .Values.developer.enableCoverage }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/diracx-coveragerc" "name" "container-entrypoint" "subPath" "coveragerc") }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/coverage-reports" "name" "coverage-data" "readOnly" false) }}
-      {{- end }}
-      {{- if .Values.developer.mountedPythonModulesToInstall }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" .Values.developer.sourcePath "name" "diracx-code-mount" "readOnly" true) }}
-      {{- range $module := .Values.developer.mountedPythonModulesToInstall }}
-      {{- if $.Values.developer.editableMountedPythonModules }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" (printf "%s/%s/src/%s.egg-info" $.Values.developer.sourcePath $module (replace "-" "_" (base $module))) "name" (printf "%s-editable-install" (base $module | lower)) "readOnly" false) }}
-      {{- else }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" (printf "%s/%s/build" $.Values.developer.sourcePath $module (replace "-" "_" (base $module))) "name" (printf "%s-editable-install" (base $module | lower)) "readOnly" false) }}
-      {{- end }}
-      {{- end }}
-      {{- end }}
       {{- if or .Values.mysql.enabled .Values.opensearch.enabled .Values.seaweedfs.enabled }}
       initContainers:
       {{- end }}
@@ -159,7 +137,7 @@ spec:
             - "--reload-dir={{ .Values.developer.sourcePath }}"
             {{- end }}
           {{- end }}
-          volumeMounts: {{ toYaml $commonVolumeMounts | nindent 12 }}
+          volumeMounts: {{ include "diracx.commonVolumeMounts" (dict "root" . "csStore" .Values.developer.enabled "jwks" true "coverage" true) | nindent 12 }}
           envFrom:
             # - configMapRef:
             #     name: diracx-env-config
