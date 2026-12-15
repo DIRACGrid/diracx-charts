@@ -14,5 +14,5 @@ spec:
       targetPort: redis
       protocol: TCP
   selector:
-    {{- include "diracxTaskRedis.selectorLabels" . | nindent 4 }}
+    {{- include "diracx.componentSelectorLabels" (dict "root" . "component" "task-redis") | nindent 4 }}
 {{- end }}

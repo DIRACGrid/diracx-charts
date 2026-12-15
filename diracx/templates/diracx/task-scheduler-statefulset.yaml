@@ -12,7 +12,7 @@ spec:
   replicas: 1
   selector:
     matchLabels:
-      {{- include "diracxTaskScheduler.selectorLabels" . | nindent 6 }}
+      {{- include "diracx.componentSelectorLabels" (dict "root" . "component" "task-scheduler") | nindent 6 }}
   template:
     metadata:
       annotations:
@@ -23,7 +23,7 @@ spec:
         checksum/init-settings: {{ include (print $.Template.BasePath "/diracx/init-secrets/configmap.yaml") . | sha256sum }}
         checksum/entrypoint: {{ include (print $.Template.BasePath "/diracx/diracx-container-entrypoint.yaml") . | sha256sum }}
       labels:
-        {{- include "diracxTaskScheduler.selectorLabels" . | nindent 8 }}
+        {{- include "diracx.componentSelectorLabels" (dict "root" . "component" "task-scheduler") | nindent 8 }}
         app.kubernetes.io/component: task-scheduler
         app.kubernetes.io/part-of: diracx-tasks
     spec:
@@ -34,61 +34,9 @@ spec:
       serviceAccountName: {{ include "diracx.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
-      volumes:
-        {{- with $.Values.global.extraVolumes }}
-        {{- toYaml . | nindent 8 }}
-        {{- end }}
-        {{- if .Values.developer.enabled }}
-        - name: cs-store-mount
-          persistentVolumeClaim:
-            claimName: pvc-cs-store
-        {{- end }}
-        {{- if and .Values.developer.enabled .Values.developer.mountedPythonModulesToInstall }}
-        - name: diracx-code-mount
-          persistentVolumeClaim:
-            claimName: pvc-diracx-code
-        {{- range $module := .Values.developer.mountedPythonModulesToInstall }}
-        - name: {{ base $module | lower }}-editable-install
-          emptyDir:
-            sizeLimit: 5Mi
-        {{- end }}
-        {{- end }}
-        - name: container-entrypoint
-          configMap:
-            name: diracx-container-entrypoint
-        - name: jwks-mount
-          secret:
-            secretName: diracx-jwks
-            items:
-            - key: jwks.json
-              path: jwks.json
-        {{- if and .Values.developer.enabled .Values.developer.enableCoverage }}
-        - name: coverage-data
-          persistentVolumeClaim:
-            claimName: pvc-coverage
-        {{- end }}
+      {{- $volumes := dict "root" . "csStore" .Values.developer.enabled "jwks" true "coverage" true }}
+      volumes: {{ include "diracx.commonVolumes" $volumes | nindent 8 }}
 
-      {{- $commonVolumeMounts := list }}
-      {{- $commonVolumeMounts = concat $commonVolumeMounts ($.Values.global.extraVolumeMounts | default list) }}
-      {{- if .Values.developer.enabled }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/cs_store" "name" "cs-store-mount" "readOnly" false) }}
-      {{- end }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/keystore" "name" "jwks-mount" "readOnly" false) }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/pre-run-hook.sh" "name" "container-entrypoint" "subPath" "pre-run-hook.sh") }}
-      {{- if and .Values.developer.enabled .Values.developer.enableCoverage }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/diracx-coveragerc" "name" "container-entrypoint" "subPath" "coveragerc") }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/coverage-reports" "name" "coverage-data" "readOnly" false) }}
-      {{- end }}
-      {{- if and .Values.developer.enabled .Values.developer.mountedPythonModulesToInstall }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" .Values.developer.sourcePath "name" "diracx-code-mount" "readOnly" true) }}
-      {{- range $module := .Values.developer.mountedPythonModulesToInstall }}
-      {{- if $.Values.developer.editableMountedPythonModules }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" (printf "%s/%s/src/%s.egg-info" $.Values.developer.sourcePath $module (replace "-" "_" (base $module))) "name" (printf "%s-editable-install" (base $module | lower)) "readOnly" false) }}
-      {{- else }}
-      {{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" (printf "%s/%s/build" $.Values.developer.sourcePath $module (replace "-" "_" (base $module))) "name" (printf "%s-editable-install" (base $module | lower)) "readOnly" false) }}
-      {{- end }}
-      {{- end }}
-      {{- end }}
       initContainers:
         - name: wait-for-diracx
           image: "{{ include "diracx.busyboxImage" . }}"
@@ -110,7 +58,7 @@ spec:
           args:
             - diracx-tasks
             - scheduler
-          volumeMounts: {{ toYaml $commonVolumeMounts | nindent 12 }}
+          volumeMounts: {{ include "diracx.commonVolumeMounts" $volumes | nindent 12 }}
           envFrom:
             - secretRef:
                 name: diracx-secrets

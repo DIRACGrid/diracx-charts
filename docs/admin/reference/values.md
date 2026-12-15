@@ -4,7 +4,6 @@
 |------------|------|---------|
 |  | cert-manager-issuer | *.*.* |
 | https://charts.bitnami.com/bitnami/ | mysql | 9.11.0 |
-| https://charts.bitnami.com/bitnami/ | rabbitmq | 12.0.10 |
 | https://charts.dexidp.io/ | dex | 0.14.2 |
 | https://charts.jetstack.io | cert-manager | 1.13.1 |
 | https://grafana.github.io/helm-charts | grafana | 6.61.2 |
@@ -24,6 +23,7 @@
 | cert-manager.installCRDs | bool | `true` |  |
 | cert-manager.startupapicheck.enabled | bool | `true` |  |
 | cleanupAuthDB.enabled | bool | `true` | Enable the AuthDB cleanup CronJob |
+| cleanupAuthDB.resources | object | `{}` |  |
 | cleanupAuthDB.schedule | string | `"0 0 1 * *"` | Cron schedule for AuthDB cleanup (default: monthly on the 1st) |
 | developer.autoReload | bool | `true` | Enable automatic reloading inside uvicorn when the sources change Used by the integration tests for running closer to prod setup |
 | developer.editableMountedPythonModules | bool | `true` | Use pip install -e for mountedPythonModulesToInstall This is used by the integration tests because editable install might behave differently |
@@ -122,6 +122,7 @@
 | global.images.tasks.repository | string | `"diracgrid/diracx/tasks"` |  |
 | global.images.web.repository | string | `"diracgrid/diracx-web/static"` |  |
 | global.images.web.tag | string | the release pinned by this chart version | Tag of the diracx-web image |
+| global.serviceAccount.name | string | `""` | Fallback name of a pre-existing ServiceAccount for the init jobs, used when initSecrets.serviceAccount.create is false and its name is not set |
 | global.storageClassName | string | `"standard"` |  |
 | grafana.datasources."datasources.yaml".apiVersion | int | `1` |  |
 | grafana.datasources."datasources.yaml".datasources[0].name | string | `"Jaeger"` |  |
@@ -152,6 +153,7 @@
 | grafana.sidecar.dashboards.folder | string | `"/var/lib/grafana/dashboards/default"` |  |
 | grafana.sidecar.dashboards.label | string | `"grafana_dashboard"` |  |
 | grafana.sidecar.dashboards.labelValue | string | `"1"` |  |
+| imagePullSecrets | list | `[]` | Secrets used to pull images, added to every diracx pod |
 | indigoiam.config.initial_client.id | string | `nil` |  |
 | indigoiam.config.initial_client.secret | string | `nil` |  |
 | indigoiam.config.issuer | string | `"http://anything:32003"` |  |
@@ -166,14 +168,19 @@
 | ingress.enabled | bool | `true` |  |
 | ingress.tlsSecretName | string | `"diracx-tls"` |  |
 | initKeyStore.enabled | bool | `true` |  |
+| initOs.annotations | object | `{}` | Annotations added to the init-os job pod |
 | initOs.enabled | bool | `true` |  |
+| initOs.resources | object | `{}` |  |
+| initSecrets.annotations | object | `{}` | Annotations added to the init-secrets job pod |
 | initSecrets.enabled | bool | `true` |  |
+| initSecrets.nameOverride | string | `""` | Override the name of the init-secrets RBAC resources (default: init-secrets) |
 | initSecrets.rbac.create | bool | `true` |  |
+| initSecrets.resources | object | `{}` |  |
 | initSecrets.serviceAccount.create | bool | `true` |  |
-| initSecrets.serviceAccount.enabled | bool | `true` |  |
 | initSecrets.serviceAccount.name | string | `nil` |  |
+| initSql.annotations | object | `{}` | Annotations added to the init-sql job pod |
 | initSql.enabled | bool | `true` |  |
-| initSql.env | object | `{}` |  |
+| initSql.resources | object | `{}` |  |
 | jaeger.agent.enabled | bool | `false` |  |
 | jaeger.allInOne.enabled | bool | `true` |  |
 | jaeger.collector.enabled | bool | `false` |  |
@@ -187,7 +194,7 @@
 | mysql.enabled | bool | `true` |  |
 | mysql.image.repository | string | `"bitnamilegacy/mysql"` |  |
 | mysql.initdbScriptsConfigMap | string | `"mysql-init-diracx-dbs"` |  |
-| nameOverride | string | `""` | type=kubernetes.io/dockerconfigjson imagePullSecrets:   - name: regcred |
+| nameOverride | string | `""` |  |
 | nodeSelector | object | `{}` |  |
 | opensearch.config | object | `{}` |  |
 | opensearch.enabled | bool | `true` |  |
@@ -241,16 +248,12 @@
 | prometheus.serverFiles."prometheus.yml".scrape_configs[0].job_name | string | `"otel"` |  |
 | prometheus.serverFiles."prometheus.yml".scrape_configs[0].scrape_interval | string | `"10s"` |  |
 | prometheus.serverFiles."prometheus.yml".scrape_configs[0].static_configs[0].targets[0] | string | `"diracx-demo-opentelemetry-collector:8889"` |  |
-| rabbitmq.auth.existingErlangSecret | string | `"rabbitmq-secret"` |  |
-| rabbitmq.auth.existingPasswordSecret | string | `"rabbitmq-secret"` |  |
-| rabbitmq.containerSecurityContext.enabled | bool | `false` |  |
-| rabbitmq.enabled | bool | `false` |  |
-| rabbitmq.podSecurityContext.enabled | bool | `false` |  |
 | redisTasks.enabled | bool | `true` |  |
 | redisTasks.port | int | `6379` |  |
 | redisTasks.resources | object | `{}` |  |
 | replicaCount | int | `1` |  |
 | replicaCountWeb | int | `1` |  |
+| resources | object | `{}` | Resources of the diracx services, cli and web containers. Also the default for the task workers and scheduler. |
 | seaweedfs.config.bucket | string | `"demo-sandboxes"` |  |
 | seaweedfs.config.configMap.data."seaweedfs-s3.json" | string | `"{\n  \"identities\": [\n    {\n      \"name\": \"admin\",\n      \"credentials\": [\n        {\n          \"accessKey\": \"console\",\n          \"secretKey\": \"console123\"\n        }\n      ],\n      \"actions\": [\"Admin\", \"Read\", \"Write\", \"List\", \"Tagging\"]\n    }\n  ]\n}\n"` |  |
 | seaweedfs.config.configMap.name | string | `"seaweedfs-s3-config"` |  |

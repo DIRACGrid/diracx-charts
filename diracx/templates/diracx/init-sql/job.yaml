@@ -1,28 +1,10 @@
 {{- if .Values.initSql.enabled }}
-
-{{/* Define common volume mounts for reusability */}}
-{{- $commonVolumeMounts := list }}
-{{- $commonVolumeMounts = concat $commonVolumeMounts ($.Values.global.extraVolumeMounts | default list) }}
-{{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/pre-run-hook.sh" "name" "container-entrypoint" "subPath" "pre-run-hook.sh") }}
-{{- if and .Values.developer.enabled .Values.developer.enableCoverage }}
-{{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/diracx-coveragerc" "name" "container-entrypoint" "subPath" "coveragerc") }}
-{{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" "/coverage-reports" "name" "coverage-data" "readOnly" false) }}
-{{- end }}
-{{- if and .Values.developer.enabled .Values.developer.mountedPythonModulesToInstall }}
-{{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" .Values.developer.sourcePath "name" "diracx-code-mount" "readOnly" true) }}
-{{- range $module := .Values.developer.mountedPythonModulesToInstall }}
-{{- if $.Values.developer.editableMountedPythonModules }}
-{{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" (printf "%s/%s/src/%s.egg-info" $.Values.developer.sourcePath $module (replace "-" "_" (base $module))) "name" (printf "%s-editable-install" (base $module | lower)) "readOnly" false) }}
-{{- else }}
-{{- $commonVolumeMounts = append $commonVolumeMounts (dict "mountPath" (printf "%s/%s/build" $.Values.developer.sourcePath $module (replace "-" "_" (base $module))) "name" (printf "%s-editable-install" (base $module | lower)) "readOnly" false) }}
-{{- end }}
-{{- end }}
-{{- end }}
+{{- $volumes := dict "root" . "coverage" true }}
 
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ template "initSql.jobname" . }}
+  name: {{ include "diracx.jobname" (dict "root" . "name" "init-sql") }}
   namespace: {{ .Release.Namespace }}
   annotations:
     "helm.sh/hook": post-install,pre-upgrade
@@ -51,7 +33,7 @@ spec:
           command: ["/bin/bash", "/entrypoint.sh"]
           args: ["/bin/bash", "/scripts/init-sql"]
           volumeMounts:
-            {{ toYaml $commonVolumeMounts | nindent 12 }}
+            {{ include "diracx.commonVolumeMounts" $volumes | nindent 12 }}
             - name: scripts
               mountPath: /scripts
           env:
@@ -66,28 +48,8 @@ spec:
           resources:
             {{- toYaml .Values.initSql.resources | nindent 12 }}
       volumes:
-      {{- with $.Values.global.extraVolumes }}
-      {{- toYaml . | nindent 6 }}
-      {{- end }}
+      {{- include "diracx.commonVolumes" $volumes | nindent 6 }}
       - name: scripts
         configMap:
-          name: {{ template "initSql.fullname" . }}
-      {{- if and .Values.developer.enabled .Values.developer.mountedPythonModulesToInstall }}
-      - name: diracx-code-mount
-        persistentVolumeClaim:
-          claimName: pvc-diracx-code
-      {{- range $module := .Values.developer.mountedPythonModulesToInstall }}
-      - name: {{ base $module | lower }}-editable-install
-        emptyDir:
-          sizeLimit: 5Mi
-      {{- end }}
-      {{- end }}
-      - name: container-entrypoint
-        configMap:
-          name: diracx-container-entrypoint
-      {{- if and .Values.developer.enabled .Values.developer.enableCoverage }}
-      - name: coverage-data
-        persistentVolumeClaim:
-          claimName: pvc-coverage
-      {{- end }}
+          name: {{ .Release.Name }}-init-sql
 {{- end }}

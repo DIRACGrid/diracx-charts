@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ template "initKeyStore.fullname" . }}
+  name: {{ .Release.Name }}-init-keystore
   namespace: {{ .Release.Namespace }}
   annotations:
     "helm.sh/hook": pre-install

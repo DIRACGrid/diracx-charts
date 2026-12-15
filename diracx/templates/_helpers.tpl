@@ -49,17 +49,14 @@ Selector labels
 app.kubernetes.io/name: {{ include "diracx.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
-{{- define "diracxWeb.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "diracx.name" . }}-web
-app.kubernetes.io/instance: {{ .Release.Name }}-web
-{{- end }}
-{{- define "diracxCli.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "diracx.name" . }}-cli
-app.kubernetes.io/instance: {{ .Release.Name }}-cli
-{{- end }}
-{{- define "diracxTaskRedis.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "diracx.name" . }}-task-redis
-app.kubernetes.io/instance: {{ .Release.Name }}-task-redis
+
+{{/*
+Selector labels of a diracx component (web, cli, task-redis, ...).
+Usage: {{ include "diracx.componentSelectorLabels" (dict "root" . "component" "web") }}
+*/}}
+{{- define "diracx.componentSelectorLabels" -}}
+app.kubernetes.io/name: {{ include "diracx.name" .root }}-{{ .component }}
+app.kubernetes.io/instance: {{ .root.Release.Name }}-{{ .component }}
 {{- end }}
 
 {{- define "diracx.taskRedisName" -}}
@@ -72,21 +69,9 @@ app.kubernetes.io/instance: {{ .Release.Name }}-task-redis
 {{- printf "%s-task-worker-%s" (include "diracx.fullname" $root) $size | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
-{{- define "diracxTaskWorker.selectorLabels" -}}
-{{- $root := .root -}}
-{{- $size := .size -}}
-app.kubernetes.io/name: {{ include "diracx.name" $root }}-task-worker-{{ $size }}
-app.kubernetes.io/instance: {{ $root.Release.Name }}-task-worker-{{ $size }}
-{{- end }}
-
 {{- define "diracx.taskSchedulerName" -}}
 {{- printf "%s-task-scheduler" (include "diracx.fullname" .) | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
-
-{{- define "diracxTaskScheduler.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "diracx.name" . }}-task-scheduler
-app.kubernetes.io/instance: {{ .Release.Name }}-task-scheduler
-{{- end }}
 
 {{/*
 Create the name of the service account to use
@@ -100,46 +85,17 @@ Create the name of the service account to use
 {{- end }}
 
 {{/*
-Return the fullname template for the initCs job.
-*/}}
-{{- define "initCs.fullname" -}}
-{{- printf "%s-init-cs" .Release.Name -}}
-{{- end -}}
-
-{{/*
-Return the fullname template for the validateConfig job.
-*/}}
-{{- define "validateConfig.fullname" -}}
-{{- printf "%s-validate-config" .Release.Name -}}
-{{- end -}}
-
-{{/*
-Create a default fully qualified job name for initCs.
+Name of a helm hook job: <release>-<name>-<revision>-<random>.
 Due to the job only being allowed to run once, we add the chart revision so helm
 upgrades don't cause errors trying to create the already ran job.
 Due to the helm delete not cleaning up these jobs, we add a random value to
 reduce collisions.
+Usage: {{ include "diracx.jobname" (dict "root" . "name" "init-sql") }}
 */}}
-{{- define "initCs.jobname" -}}
-{{- $name := include "initCs.fullname" . | trunc 55 | trimSuffix "-" -}}
+{{- define "diracx.jobname" -}}
+{{- $name := printf "%s-%s" .root.Release.Name .name | trunc 55 | trimSuffix "-" -}}
 {{- $rand := randAlphaNum 3 | lower }}
-{{- printf "%s-%d-%s" $name .Release.Revision $rand | trunc 63 | trimSuffix "-" -}}
-{{- end -}}
-
-{{/*
-Create a default fully qualified job name for validateConfig.
-*/}}
-{{- define "validateConfig.jobname" -}}
-{{- $name := include "validateConfig.fullname" . | trunc 55 | trimSuffix "-" -}}
-{{- $rand := randAlphaNum 3 | lower }}
-{{- printf "%s-%d-%s" $name .Release.Revision $rand | trunc 63 | trimSuffix "-" -}}
-{{- end -}}
-
-{{/*
-Return the fullname template for the initSecrets job.
-*/}}
-{{- define "initSecrets.fullname" -}}
-{{- printf "%s-init-secrets" .Release.Name -}}
+{{- printf "%s-%d-%s" $name .root.Release.Revision $rand | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
 {{/*
@@ -151,94 +107,13 @@ Return the name template for shared-secrets job.
 {{- end -}}
 
 {{/*
-Create a default fully qualified job name for initSecrets.
-Due to the job only being allowed to run once, we add the chart revision so helm
-upgrades don't cause errors trying to create the already ran job.
-Due to the helm delete not cleaning up these jobs, we add a random value to
-reduce collisions.
-*/}}
-{{- define "initSecrets.jobname" -}}
-{{- $name := include "initSecrets.fullname" . | trunc 55 | trimSuffix "-" -}}
-{{- $rand := randAlphaNum 3 | lower }}
-{{- printf "%s-%d-%s" $name .Release.Revision $rand | trunc 63 | trimSuffix "-" -}}
-{{- end -}}
-
-{{/*
 Create the name of the service account to use for initSecrets job
 */}}
 {{- define "initSecrets.serviceAccountName" -}}
 {{- $initSecretsValues := index .Values "initSecrets" -}}
 {{- if $initSecretsValues.serviceAccount.create -}}
-    {{ default (include "initSecrets.fullname" .) $initSecretsValues.serviceAccount.name }}
+    {{ default (printf "%s-init-secrets" .Release.Name) $initSecretsValues.serviceAccount.name }}
 {{- else -}}
     {{ coalesce $initSecretsValues.serviceAccount.name .Values.global.serviceAccount.name "default" }}
 {{- end -}}
-{{- end -}}
-
-{{/*
-Return the fullname template for the initSql job.
-*/}}
-{{- define "initSql.fullname" -}}
-{{- printf "%s-init-sql" .Release.Name -}}
-{{- end -}}
-
-{{/*
-Create a default fully qualified job name for initSql.
-Due to the job only being allowed to run once, we add the chart revision so helm
-upgrades don't cause errors trying to create the already ran job.
-Due to the helm delete not cleaning up these jobs, we add a random value to
-reduce collisions.
-*/}}
-{{- define "initSql.jobname" -}}
-{{- $name := include "initSql.fullname" . | trunc 55 | trimSuffix "-" -}}
-{{- $rand := randAlphaNum 3 | lower }}
-{{- printf "%s-%d-%s" $name .Release.Revision $rand | trunc 63 | trimSuffix "-" -}}
-{{- end -}}
-
-
-{{/*
-Return the fullname template for the initOs job.
-*/}}
-{{- define "initOs.fullname" -}}
-{{- printf "%s-init-os" .Release.Name -}}
-{{- end -}}
-
-{{/*
-Create a default fully qualified job name for initOs.
-Due to the job only being allowed to run once, we add the chart revision so helm
-upgrades don't cause errors trying to create the already ran job.
-Due to the helm delete not cleaning up these jobs, we add a random value to
-reduce collisions.
-*/}}
-{{- define "initOs.jobname" -}}
-{{- $name := include "initOs.fullname" . | trunc 55 | trimSuffix "-" -}}
-{{- $rand := randAlphaNum 3 | lower }}
-{{- printf "%s-%d-%s" $name .Release.Revision $rand | trunc 63 | trimSuffix "-" -}}
-{{- end -}}
-
-{{/*
-Return the fullname template for the initKeyStore job.
-*/}}
-{{- define "initKeyStore.fullname" -}}
-{{- printf "%s-init-keystore" .Release.Name -}}
-{{- end -}}
-
-{{/*
-Create a default fully qualified job name for initKeyStore.
-Due to the job only being allowed to run once, we add the chart revision so helm
-upgrades don't cause errors trying to create the already ran job.
-Due to the helm delete not cleaning up these jobs, we add a random value to
-reduce collisions.
-*/}}
-{{- define "initKeyStore.jobname" -}}
-{{- $name := include "initKeyStore.fullname" . | trunc 55 | trimSuffix "-" -}}
-{{- $rand := randAlphaNum 3 | lower }}
-{{- printf "%s-%d-%s" $name .Release.Revision $rand | trunc 63 | trimSuffix "-" -}}
-{{- end -}}
-
-{{/*
-Return the fullname template for the cleanupAuthDB cronjob.
-*/}}
-{{- define "cleanupAuthDB.fullname" -}}
-{{- printf "%s-cleanup-authdb" .Release.Name -}}
 {{- end -}}

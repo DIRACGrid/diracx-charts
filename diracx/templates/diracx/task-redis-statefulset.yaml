@@ -11,7 +11,7 @@ spec:
   replicas: 1
   selector:
     matchLabels:
-      {{- include "diracxTaskRedis.selectorLabels" . | nindent 6 }}
+      {{- include "diracx.componentSelectorLabels" (dict "root" . "component" "task-redis") | nindent 6 }}
   template:
     metadata:
       annotations:
@@ -19,7 +19,7 @@ spec:
           {{- toYaml . | nindent 8 }}
         {{- end }}
       labels:
-        {{- include "diracxTaskRedis.selectorLabels" . | nindent 8 }}
+        {{- include "diracx.componentSelectorLabels" (dict "root" . "component" "task-redis") | nindent 8 }}
         app.kubernetes.io/component: task-redis
     spec:
       {{- with .Values.imagePullSecrets }}

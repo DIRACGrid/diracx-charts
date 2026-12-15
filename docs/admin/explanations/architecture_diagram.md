@@ -70,13 +70,13 @@ flowchart TD
     sts_diracx_task_scheduler -->|"mounts"| cm_diracx_container_entrypoint
     sts_diracx_task_scheduler -->|"env"| secret_diracx_secrets
     sts_diracx_task_scheduler -->|"uses"| sa_diracx
-    job_diracx_init_keystore -->|"mounts"| cm_diracx_init_keystore
     job_diracx_init_keystore -->|"mounts"| cm_diracx_container_entrypoint
-    job_diracx_validate_config -->|"mounts"| cm_diracx_validate_config
+    job_diracx_init_keystore -->|"mounts"| cm_diracx_init_keystore
     job_diracx_validate_config -->|"mounts"| cm_diracx_container_entrypoint
+    job_diracx_validate_config -->|"mounts"| cm_diracx_validate_config
     job_diracx_validate_config -->|"env"| secret_diracx_validate_config_secrets
-    cronjob_diracx_cleanup_authdb -->|"mounts"| cm_diracx_cleanup_authdb
     cronjob_diracx_cleanup_authdb -->|"mounts"| cm_diracx_container_entrypoint
+    cronjob_diracx_cleanup_authdb -->|"mounts"| cm_diracx_cleanup_authdb
     cronjob_diracx_cleanup_authdb -->|"env"| secret_diracx_secrets
 
     %% Styling
