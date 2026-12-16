@@ -425,9 +425,9 @@ if [[ ! -f "${demo_dir}/helm" ]]; then
   # renovate: datasource=github-releases depName=kubernetes-sigs/kind
   KIND_VERSION="v0.33.0"
   # renovate: datasource=github-releases depName=kubernetes/kubernetes
-  KUBECTL_VERSION="v1.37.3"
+  KUBECTL_VERSION="v1.37.4"
   # renovate: datasource=github-releases depName=helm/helm versioning=loose
-  HELM_VERSION="v3.22.1"
+  HELM_VERSION="v3.22.2"
   # renovate: datasource=github-releases depName=mikefarah/yq
   YQ_VERSION="v4.54.3"
 
@@ -441,7 +441,7 @@ if [[ ! -f "${demo_dir}/helm" ]]; then
 
   # Install helm plugins to ${HELM_DATA_HOME}
   # renovate: datasource=github-releases depName=databus23/helm-diff
-  HELM_DIFF_VERSION="v3.15.15"
+  HELM_DIFF_VERSION="v3.15.16"
   "${demo_dir}/helm" plugin install https://github.com/databus23/helm-diff --version ${HELM_DIFF_VERSION}
 fi
 
