@@ -49,7 +49,7 @@ function generate_secret_if_needed(){
 }
 
 # Generate the token state key (to safely pass information between authorize/device requests)
-generate_secret_if_needed diracx-dynamic-secrets --from-literal=DIRACX_SERVICE_AUTH_STATE_KEY=$(head -c 32 /dev/urandom | base64)
+generate_secret_if_needed diracx-dynamic-secrets --from-literal=DIRACX_SERVICE_AUTH_STATE_KEY=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_')
 
 {{- if .Values.rabbitmq.enabled }}
 # Generate the secrets for rabbitmq

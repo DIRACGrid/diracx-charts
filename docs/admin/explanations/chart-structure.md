@@ -136,7 +136,7 @@ To later update the values of these secrets see the [rotate a secret documentati
 - **Usage**: Mounted as environment variables in DiracX service pods
 
 #### Dynamic Secrets (`diracx-dynamic-secrets`)
-- **DIRACX_SERVICE_AUTH_STATE_KEY**: 32-byte base64-encoded key for OAuth state management
+- **DIRACX_SERVICE_AUTH_STATE_KEY**: 32-byte URL-safe base64-encoded Fernet key for OAuth state management
 - **Generated**: Automatically during secret initialization
 - **Usage**: Secure token exchange in authentication flows
 

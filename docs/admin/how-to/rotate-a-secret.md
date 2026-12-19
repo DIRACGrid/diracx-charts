@@ -123,9 +123,9 @@ kubectl rollout restart deployment <release-name>
 Update the authentication state key in-place (this will cause a brief service restart):
 
 ```bash
-# Generate new key and update the existing secret
-new_key=$(head -c 32 /dev/urandom | base64)
-kubectl patch secret diracx-dynamic-secrets -p "{\"data\":{\"DIRACX_SERVICE_AUTH_STATE_KEY\":\"$new_key\"}}"
+# Generate new URL-safe base64 Fernet key and update the existing secret
+new_key=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_')
+kubectl patch secret diracx-dynamic-secrets -p "{\"stringData\":{\"DIRACX_SERVICE_AUTH_STATE_KEY\":\"$new_key\"}}"
 
 # Restart DiracX services to pick up the new key
 kubectl rollout restart deployment <release-name>
