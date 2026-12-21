@@ -143,7 +143,6 @@ The file generated looks like the following
                 '["https://mydiracx.k8s.institute.invalid/api/docs/oauth2-redirect",
                 "https://mydiracx.k8s.institute.invalid/#authentication-callback"]'
             DIRACX_SERVICE_AUTH_TOKEN_ISSUER: https://mydiracx.k8s.institute.invalid
-            DIRACX_SERVICE_JOBS_ENABLED: "true"
         sqlDbs:
             dbs:
                 AuthDB:
@@ -217,7 +216,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE, INDEX, CREATE TEMPORARY TABLES, LOCK TABLE
 
 ## Create the DiracXTransformationDB
 
-`DiracX` has its own transformation system, which needs one more database. The chart keeps the transformations service off by default (`DIRACX_SERVICE_TRANSFORMATIONS_ENABLED: "false"`), so you only need this database if you want to use it.
+`DiracX` has its own transformation system, which needs one more database. DiracX keeps the transformations system off by default, so you only need this database if you want to use it.
 
 To enable it, create the database by hand:
 
@@ -226,19 +225,19 @@ CREATE DATABASE IF NOT EXISTS `DiracXTransformationDB`;
 GRANT SELECT, INSERT, UPDATE, DELETE, INDEX, CREATE TEMPORARY TABLES, LOCK TABLES ON DiracXTransformationDB.* TO '<dirac_sql_user>'@'%';
 ```
 
-then list it in `sqlDbs` (the generated `values.yaml` already does) and turn the service on:
+then list it in `sqlDbs` (the generated `values.yaml` already does) and turn the system on:
 
 ```yaml
 diracx:
     settings:
-        DIRACX_SERVICE_TRANSFORMATIONS_ENABLED: "true"
+        DIRACX_SYSTEM_TRANSFORMATIONS_ENABLED: "true"
     sqlDbs:
         dbs:
             TransformationDB:
                 internalName: DiracXTransformationDB
 ```
 
-If the service is enabled but `TransformationDB` is not listed in `sqlDbs`, `DiracX` refuses to start. If it is listed but the database does not exist, `DiracX` starts, and requests to the transformations service fail until you create the database.
+If the system is enabled but `TransformationDB` is not listed in `sqlDbs`, `DiracX` refuses to start. If it is listed but the database does not exist, `DiracX` starts, and the transformations system fails until you create the database.
 
 !!! warning "This is not the DIRAC TransformationDB"
 
