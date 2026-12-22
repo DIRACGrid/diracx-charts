@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ template "cleanupAuthDB.fullname" . }}
+  name: {{ .Release.Name }}-cleanup-authdb
   namespace: {{ .Release.Namespace }}
 data:
   cleanup-authdb: |

@@ -28,6 +28,10 @@ global:
   #  - name: grid-security
   #    mountPath: /etc/grid-security/certificates
   #    readOnly: true
+  serviceAccount:
+    # -- Fallback name of a pre-existing ServiceAccount for the init jobs,
+    # used when initSecrets.serviceAccount.create is false and its name is not set
+    name: ""
   images:
     # -- Tag of the DiracX images
     # @default -- the chart `appVersion`
@@ -121,8 +125,13 @@ taskWorkers:
 # --from-file=.dockerconfigjson=/home/chaen/.docker/config.json \
 # --type=kubernetes.io/dockerconfigjson
 
-# imagePullSecrets:
+# -- Secrets used to pull images, added to every diracx pod
+imagePullSecrets: []
 #   - name: regcred
+
+# -- Resources of the diracx services, cli and web containers.
+# Also the default for the task workers and scheduler.
+resources: {}
 
 nameOverride: ""
 fullnameOverride: ""
@@ -156,20 +165,29 @@ securityContext:
 
 initSecrets:
   enabled: true
+  # -- Override the name of the init-secrets RBAC resources (default: init-secrets)
+  nameOverride: ""
+  # -- Annotations added to the init-secrets job pod
+  annotations: {}
+  resources: {}
   rbac:
     create: true
   serviceAccount:
-    enabled: true
     create: true
     name: # Specify a pre-existing ServiceAccount name
 
 initSql:
   # Should DiracX include an init container which manages the SQL DB schema?
   enabled: true
-  env: {}
+  # -- Annotations added to the init-sql job pod
+  annotations: {}
+  resources: {}
 
 initOs:
   enabled: true
+  # -- Annotations added to the init-os job pod
+  annotations: {}
+  resources: {}
 
 initKeyStore:
   enabled: true
@@ -179,6 +197,7 @@ cleanupAuthDB:
   enabled: true
   # -- Cron schedule for AuthDB cleanup (default: monthly on the 1st)
   schedule: "0 0 1 * *"
+  resources: {}
 
 developer:
   enabled: false
@@ -546,17 +565,6 @@ mysql:
   #   successThreshold: 1
 
 ##########################
-
-rabbitmq:
-  enabled: false
-  # Security context must be set to run on some k8s clusters (e.g. openshift)
-  podSecurityContext:
-    enabled: false
-  containerSecurityContext:
-    enabled: false
-  auth:
-    existingPasswordSecret: rabbitmq-secret
-    existingErlangSecret: rabbitmq-secret
 
 cert-manager:
   enabled: true

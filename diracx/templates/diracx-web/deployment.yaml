@@ -10,7 +10,7 @@ spec:
   replicas: {{ .Values.replicaCountWeb }}
   selector:
     matchLabels:
-      {{- include "diracxWeb.selectorLabels" . | nindent 6 }}
+      {{- include "diracx.componentSelectorLabels" (dict "root" . "component" "web") | nindent 6 }}
   template:
     metadata:
       annotations:
@@ -18,7 +18,7 @@ spec:
           {{- toYaml . | nindent 8 }}
         {{- end }}
       labels:
-        {{- include "diracxWeb.selectorLabels" . | nindent 8 }}
+        {{- include "diracx.componentSelectorLabels" (dict "root" . "component" "web") | nindent 8 }}
 
     spec:
       {{- with .Values.imagePullSecrets }}
